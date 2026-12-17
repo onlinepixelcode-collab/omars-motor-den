@@ -110,6 +110,9 @@
     // selects
     $('#f-mk').innerHTML = '<option value="">All brands</option>' + brands.map(([mk, n]) => `<option value="${esc(mk)}">${esc(mk)} (${n})</option>`).join('');
     const years = [...new Set(CARS.map(c => c.y))].sort((a, b) => b - a);
+    const PSTEPS = [50e3, 100e3, 150e3, 200e3, 250e3, 300e3, 400e3, 500e3, 750e3, 1e6, 1.5e6, 2e6, 3e6, 5e6, 10e6];
+    $('#f-pmin').innerHTML = '<option value="">No minimum</option>' + PSTEPS.map(p => `<option value="${p}">${fmt(p)}</option>`).join('');
+    $('#f-pmax').innerHTML = '<option value="">No maximum</option>' + PSTEPS.map(p => `<option value="${p}">${fmt(p)}</option>`).join('');
     $('#f-y').innerHTML = '<option value="">Any year</option>' + years.map(y => `<option value="${y}">${y} or newer</option>`).join('');
   }
 
@@ -220,7 +223,12 @@
     $('#sort').value = S.sort;
 
     // sync controls
-    for (const k of ['mk', 't', 'f', 'y', 'km']) {
+    for (const k of ['pmin', 'pmax']) { // Ask Omar Motors can set any amount: add it to the list if missing
+      const el = $('#f-' + k);
+      if (S[k] && ![...el.options].some(o => o.value === String(S[k]))) { const o = new Option(fmt(+S[k]), S[k]); const after = [...el.options].find(x => x.value && +x.value > +S[k]); el.add(o, after || null); }
+      [...el.options].forEach(o => { if (o.value) o.disabled = k === 'pmin' ? !!S.pmax && +o.value >= +S.pmax : !!S.pmin && +o.value <= +S.pmin; });
+    }
+    for (const k of ['mk', 't', 'f', 'y', 'km', 'pmin', 'pmax']) {
       const el = $('#f-' + k);
       el.value = S[k];
       el.closest('.field').classList.toggle('set', !!S[k]);
@@ -230,7 +238,7 @@
     if (document.activeElement !== $('#f-q')) $('#f-q').value = S.q;
     $$('.type').forEach(b => b.classList.toggle('on', b.dataset.type === S.b));
     $$('.brand').forEach(b => b.classList.toggle('on', b.dataset.brand === S.mk));
-    const extra = ['y', 'km', 't', 'f'].filter(k => S[k]).length;
+    const extra = ['pmin', 'pmax', 'y', 'km', 't', 'f'].filter(k => S[k]).length;
     $('#f-more-t').textContent = $('#fextra').hidden ? (extra ? `More filters (${extra})` : 'More filters') : 'Fewer filters';
     $('#saved-n').textContent = saved.size; $('#saved-n').dataset.n = saved.size;
     $('#tb-n').textContent = saved.size; $('#tb-n').dataset.n = saved.size;
@@ -632,7 +640,7 @@
   scrim.addEventListener('click', closeAI);
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && drawer.classList.contains('open')) closeAI(); });
 
-  const map = { 'f-mk': 'mk', 'f-md': 'md', 'f-y': 'y', 'f-km': 'km', 'f-t': 't', 'f-f': 'f' };
+  const map = { 'f-mk': 'mk', 'f-md': 'md', 'f-y': 'y', 'f-km': 'km', 'f-t': 't', 'f-f': 'f', 'f-pmin': 'pmin', 'f-pmax': 'pmax' };
   for (const [id, k] of Object.entries(map)) $('#' + id).addEventListener('change', e => set({ [k]: e.target.value }, false));
   let qt; $('#f-q').addEventListener('input', e => { clearTimeout(qt); qt = setTimeout(() => set({ q: e.target.value.trim() }, false), 120); });
   $('#f-q').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); $('#grid').scrollIntoView({ behavior: 'smooth', block: 'start' }); } });

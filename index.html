@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://img-ik.cars.co.za">
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/styles.css?v=202612171144">
+<link rel="stylesheet" href="assets/styles.css?v=202612171158">
 </head>
 <body>
 
@@ -156,6 +156,8 @@
           <button class="btn btn-dark fbtn" id="f-more" type="button" aria-expanded="false" aria-controls="fextra"><svg><use href="#i-filter"/></svg><span id="f-more-t">More filters</span></button>
         </div>
         <div class="fextra" id="fextra" hidden>
+          <div class="field"><label for="f-pmin">Min price</label><select id="f-pmin"><option value="">No minimum</option></select></div>
+          <div class="field"><label for="f-pmax">Max price</label><select id="f-pmax"><option value="">No maximum</option></select></div>
           <div class="field"><label for="f-y">Year from</label><select id="f-y"><option value="">Any year</option></select></div>
           <div class="field"><label for="f-km">Max mileage</label><select id="f-km"><option value="">Any mileage</option><option value="1000">Brand new (under 1 000 km)</option><option value="20000">Under 20 000 km</option><option value="50000">Under 50 000 km</option><option value="100000">Under 100 000 km</option></select></div>
           <div class="field"><label for="f-t">Gearbox</label><select id="f-t"><option value="">Auto or manual</option><option>Automatic</option><option>Manual</option></select></div>
@@ -263,7 +265,7 @@
     </div>
   </div>
 </footer>
-<script src="assets/footer.js?v=202612171144"></script>
+<script src="assets/footer.js?v=202612171158"></script>
 
 <!-- Mobile bottom bar -->
 <nav class="tabbar" aria-label="Quick menu">
@@ -326,8 +328,8 @@
   <div class="det" id="car-body"></div>
 </dialog>
 
-<script src="assets/stock.js?v=202612171144"></script>
-<script src="assets/reviews.js?v=202612171144"></script>
-<script src="assets/app.js?v=202612171144"></script>
+<script src="assets/stock.js?v=202612171158"></script>
+<script src="assets/reviews.js?v=202612171158"></script>
+<script src="assets/app.js?v=202612171158"></script>
 </body>
 </html>

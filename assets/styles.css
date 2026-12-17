@@ -802,3 +802,7 @@ footer.sf{padding-bottom:110px}
 @keyframes hfbar{to{transform:scaleX(1)}}
 .hero-img .hero-tag{z-index:1;transition:opacity .3s}
 @media (prefers-reduced-motion: reduce){.hf-slides img{transition:none;transform:none}}
+
+/* More filters: 6 fields incl. price range */
+.fextra{grid-template-columns:repeat(3,1fr)}
+@media (max-width:700px){.fextra{grid-template-columns:1fr 1fr}}
