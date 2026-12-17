@@ -94,13 +94,7 @@
     $('#st-from').textContent = fmtK(Math.min(...CARS.map(c => c.p)));
     $('#yr').textContent = new Date().getFullYear();
 
-    const feat = CARS.find(c => /G-Class/.test(c.md)) || CARS[0];
-    $('#hero-feature-img').src = img(feat, 0, 1400);
-    $('#hero-feature-img').alt = title(feat);
-    $('#hero-feature-name').textContent = `${feat.y} ${feat.mk} ${feat.md}`;
-    $('#hero-feature-sub').textContent = `${km(feat.km)} · ${feat.c} · ${feat.t}`;
-    $('#hero-feature-price').textContent = fmt(feat.p);
-    $('#hero-feature').href = '#car-' + feat.id;
+    heroSlider();
 
     $('#types').innerHTML = TYPES.map(([t, d]) => {
       const n = CARS.filter(c => c.b === t).length;
@@ -117,6 +111,38 @@
     $('#f-mk').innerHTML = '<option value="">All brands</option>' + brands.map(([mk, n]) => `<option value="${esc(mk)}">${esc(mk)} (${n})</option>`).join('');
     const years = [...new Set(CARS.map(c => c.y))].sort((a, b) => b - a);
     $('#f-y').innerHTML = '<option value="">Any year</option>' + years.map(y => `<option value="${y}">${y} or newer</option>`).join('');
+  }
+
+  /* ---------- featured cars slider (hero) ---------- */
+  function heroSlider() {
+    const FEATURED_IDS = ['11380070', '11213955', '11213903', '11213771', '11213985', '11261559', '11213956']; // edit to change the line-up
+    let feats = FEATURED_IDS.map(id => CARS.find(c => c.id === id)).filter(Boolean);
+    if (feats.length < 3) { const seen = new Set(); feats = CARS.slice().sort((a, b) => b.p - a.p).filter(c => !seen.has(c.mk + c.md) && seen.add(c.mk + c.md)).slice(0, 6); }
+    const box = $('#hero-feature'), slides = $('#hf-slides'), dots = $('#hf-dots'), bar = $('#hf-bar');
+    slides.innerHTML = feats.map((c, i) => `<img src="${img(c, 0, 1400)}" alt="${esc(title(c))}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} class="${i ? '' : 'on'}">`).join('');
+    dots.innerHTML = feats.map((c, i) => `<button type="button" data-hf="${i}" aria-label="Show ${esc(c.mk + ' ' + c.md)}" ${i ? '' : 'aria-current="true"'}></button>`).join('');
+    const imgs = $$('img', slides), reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let i = 0, t = null, paused = false;
+    function show(n) {
+      i = (n + feats.length) % feats.length; const c = feats[i];
+      imgs.forEach((im, j) => im.classList.toggle('on', j === i));
+      $$('button', dots).forEach((d, j) => d.toggleAttribute('aria-current', j === i));
+      $('#hero-feature-name').textContent = `${c.y} ${c.mk} ${c.md}`;
+      $('#hero-feature-sub').textContent = `${km(c.km)} · ${c.c} · ${c.t}`;
+      $('#hero-feature-price').textContent = fmt(c.p);
+      box.href = '#car-' + c.id; box.setAttribute('aria-label', 'See the ' + title(c));
+      bar.classList.remove('run'); void bar.offsetWidth; if (!paused && !reduce) bar.classList.add('run');
+    }
+    function play() { clearInterval(t); if (!paused && !reduce) t = setInterval(() => show(i + 1), 4500); }
+    const pause = v => { paused = v; box.classList.toggle('paused', v); if (v) clearInterval(t); else { show(i); play(); } };
+    dots.addEventListener('click', e => { const d = e.target.closest('[data-hf]'); if (!d) return; e.preventDefault(); e.stopPropagation(); show(+d.dataset.hf); play(); });
+    box.addEventListener('mouseenter', () => pause(true));
+    box.addEventListener('mouseleave', () => pause(false));
+    let sx = null;
+    box.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true });
+    box.addEventListener('touchend', e => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 40) { box.dataset.swiped = '1'; show(i + (dx < 0 ? 1 : -1)); play(); } }, { passive: true });
+    document.addEventListener('visibilitychange', () => document.hidden ? clearInterval(t) : play());
+    show(0); play();
   }
 
   function fillHero() {
@@ -550,7 +576,7 @@
     if (tb) { $$('[data-tab]').forEach(b => { const on = b === tb; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); $('#' + b.dataset.tab).hidden = !on; }); if (tb.dataset.tab === 'tab-ai') $('#hero-q').focus(); return; }
     const hc = e.target.closest('#hero-chips .chip'); if (hc) return openAI(hc.textContent);
     const dc = e.target.closest('#drawer-chips .chip'); if (dc) return ask(dc.textContent);
-    if (e.target.closest('#hero-feature')) { e.preventDefault(); openCar($('#hero-feature').hash.slice(5)); }
+    if (e.target.closest('#hero-feature')) { e.preventDefault(); const hb = $('#hero-feature'); if (hb.dataset.swiped) { delete hb.dataset.swiped; return; } openCar(hb.hash.slice(5)); }
   });
   $('#hero-ai').addEventListener('submit', e => { e.preventDefault(); const q = $('#hero-q').value; $('#hero-q').value = ''; openAI(q); });
   $('#drawer-form').addEventListener('submit', e => { e.preventDefault(); const q = $('#drawer-q').value; $('#drawer-q').value = ''; ask(q); });
