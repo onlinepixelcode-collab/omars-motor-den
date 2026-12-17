@@ -16,6 +16,11 @@
   const img = (c, i = 0, w = 800) => `https://img-ik.cars.co.za/carsimages/tr:w-${w}/${c.id}${i ? '_' + (i + 1) : ''}.jpg`;
   const name = c => `${c.y} ${c.mk} ${c.md}`;
   const title = c => `${c.y} ${c.mk} ${c.md} ${c.v}`.trim();
+  /* WhatsApp: neat car details + a link whose preview shows the car photo */
+  const SITE = 'https://onlinepixelcode-collab.github.io/omars-motor-den/';
+  const carUrl = c => `${SITE}car/${c.id}.html`;
+  const waCar = c => [`*${title(c)}*`, `Price: *${fmt(c.p)}*`, `Year: ${c.y} · Mileage: ${km(c.km)}`, `Gearbox: ${c.t} · Fuel: ${c.f}`, `${c.c ? 'Colour: ' + c.c + ' · ' : ''}Ref: ${c.id}`].join('\n');
+  const waCarMsg = (c, ask) => `Hi Omar's Motor Den 👋\n${ask}\n\n${waCar(c)}\n\n${carUrl(c)}`;
   const monthly = (price, dep = 0, term = TERM, rate = RATE) => { const P = price - dep, r = rate / 12; return P <= 0 ? 0 : P * r / (1 - Math.pow(1 + r, -term)); };
   const priceFromMonthly = (m, term = TERM, rate = RATE) => { const r = rate / 12; return m * (1 - Math.pow(1 + r, -term)) / r; };
   const by = k => (a, b) => a[k] < b[k] ? -1 : a[k] > b[k] ? 1 : 0;
@@ -235,7 +240,7 @@
     const c = CARS.find(x => x.id === String(id));
     if (!c) return;
     cur = c; gi = 0;
-    const waText = encodeURIComponent(`Hi Omar's Motor Den, I'm interested in the ${title(c)} for ${fmt(c.p)} (Ref ${c.id}). Is it still available?`);
+    const waText = encodeURIComponent(waCarMsg(c, "I'm interested in this car. Is it still available?"));
     const thumbs = Array.from({ length: c.n }, (_, i) => `<button type="button" data-gi="${i}" aria-label="Photo ${i + 1}"><img src="${img(c, i, 200)}" alt="" loading="lazy"></button>`).join('');
     $('#car-body').innerHTML = `
       <div class="gal">
@@ -258,7 +263,7 @@
         <div class="acts">
           <a class="btn btn-wa full" href="https://wa.me/${WA}?text=${waText}" target="_blank" rel="noopener"><svg><use href="#i-wa"/></svg>WhatsApp about this car</a>
           <a class="btn btn-o" href="tel:+27712883852"><svg><use href="#i-phone"/></svg>Call now</a>
-          <a class="btn btn-line" href="https://wa.me/${WA}?text=${encodeURIComponent(`Hi, I'd like to book a test drive in the ${title(c)} (Ref ${c.id}).`)}" target="_blank" rel="noopener">Book test drive</a>
+          <a class="btn btn-line" href="https://wa.me/${WA}?text=${encodeURIComponent(waCarMsg(c, "I'd like to book a test drive in this car. When can I come in?"))}" target="_blank" rel="noopener">Book test drive</a>
           <button class="btn btn-line full" type="button" data-save="${c.id}" id="det-save">${saved.has(c.id) ? '♥ In My Garage' : '♡ Add to My Garage'}</button>
         </div>
         <ul class="assure">
@@ -499,9 +504,7 @@
       const { list, f: used, relaxed } = findWithRelax(f);
       lastF = used;
       const pills = said.length ? `<div class="pills">${said.map(s => `<span>${esc(s)}</span>`).join('')}</div>` : '';
-      if (!list.length && savedOnly) {
-      grid.innerHTML = `<div class="empty"><h3>Your garage is empty</h3><p>Tap the heart on any car to park it in My Garage.</p><p style="margin-top:16px"><button class="btn btn-o" type="button" id="saved-off">Browse all cars</button></p></div>`;
-    } else if (!list.length) {
+      if (!list.length) {
         bot(`<p>I looked for:</p>${pills}<p>Nothing matches right now, but stock changes every week. WhatsApp us what you want and we'll find it for you.</p><p><a class="btn btn-wa" style="min-height:40px" href="https://wa.me/${WA}?text=${encodeURIComponent('Hi, I am looking for: ' + q)}" target="_blank" rel="noopener">Send my request on WhatsApp</a></p>`);
         return;
       }
@@ -511,7 +514,7 @@
         : `<p>I found <b>${list.length} car${list.length > 1 ? 's' : ''}</b> for you:</p>`;
       const tail = '';
       const d = bot(`${lead}${pills}<div class="res" style="margin-top:10px">${top.map(mini).join('')}</div>${list.length > 5 ? `<p style="margin-top:10px"><button class="btn btn-o" type="button" data-showall style="min-height:42px">See all ${list.length} in the list</button></p>` : ''}${tail}`);
-      d.querySelector('[data-showall]')?.addEventListener('click', () => { closeAI(); set({ ...blank(), ...used }); });
+      d.querySelector('[data-showall]')?.addEventListener('click', () => { closeAI(); savedOnly = false; set({ ...blank(), ...used }); });
     }, 650);
   }
 
@@ -632,7 +635,7 @@
     for (const id of [...cmpSel]) if (!saved.has(id)) cmpSel.delete(id);
     if (!cmpSel.size) list.slice(0, 3).forEach(c => cmpSel.add(c.id));
     $('#g-list').innerHTML = list.map(c => `<div class="gitem">${mini(c)}${heartBtn(c)}${list.length > 1 ? `<label class="gcmp"><input type="checkbox" data-cmp="${c.id}" ${cmpSel.has(c.id) ? 'checked' : ''}><span>Compare</span></label>` : ''}</div>`).join('');
-    const msg = "Hi Omar's Motor Den, I'm interested in these cars from my garage:\n" + list.map(c => `- ${title(c)}, ${fmt(c.p)} (Ref ${c.id})`).join('\n') + '\nAre they still available?';
+    const msg = "Hi Omar's Motor Den 👋\nI'm interested in these cars from my garage. Are they still available?\n\n" + list.map((c, i) => `${i + 1}. ${waCar(c)}\n${carUrl(c)}`).join('\n\n');
     $('#g-foot').innerHTML = `<div class="gtotal"><span>${list.length} car${list.length > 1 ? 's' : ''}</span><span>From <b>${fmt(Math.min(...list.map(c => c.p)))}</b></span></div>
       <div class="gacts"><a class="btn btn-wa" href="https://wa.me/${WA}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener"><svg><use href="#i-wa"/></svg>Send my garage to Omar's</a>
       ${list.length > 1 ? `<button class="btn btn-dark" type="button" id="g-compare">Compare ${cmpSel.size} cars</button>` : ''}
@@ -657,7 +660,7 @@
       ['Gearbox', c => esc(c.t)], ['Fuel', c => esc(c.f)], ['Body', c => esc(c.b)],
       ['Drive', c => c.x ? '4x4 / AWD' : '2WD'], ['Seats', c => c.s || '-'], ['Colour', c => esc(c.c || '-')]
     ];
-    const msg = "Hi Omar's Motor Den, I'm comparing these cars:\n" + cars.map(c => `- ${title(c)}, ${fmt(c.p)} (Ref ${c.id})`).join('\n') + '\nCan you help me choose?';
+    const msg = "Hi Omar's Motor Den 👋\nI'm comparing these cars. Can you help me choose?\n\n" + cars.map((c, i) => `${i + 1}. ${waCar(c)}\n${carUrl(c)}`).join('\n\n');
     $('#cmp-body').innerHTML = `<h2 id="cmp-title">Compare cars</h2>
       <div class="cmp-scroll"><table class="cmp-t" style="--n:${cars.length}">
         <thead><tr><th scope="col"><span class="sr">Spec</span></th>${cars.map(c => `<th scope="col"><button type="button" class="cmp-car" data-car="${c.id}"><img src="${img(c, 0, 500)}" alt=""><span>${esc(name(c))}</span><small>${esc(c.v)}</small></button></th>`).join('')}</tr></thead>
